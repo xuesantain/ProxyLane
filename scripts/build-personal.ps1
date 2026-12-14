@@ -18,6 +18,8 @@ $stage = New-Item -ItemType Directory -Path (Join-Path $work ([guid]::NewGuid().
 Expand-Archive -LiteralPath $archive -DestinationPath $stage
 $options = @('/p:PlatformToolset=v143', '/p:WindowsTargetPlatformVersion=10.0',
     '/p:UseReleasedBackends=true', '/p:PostBuildEventUseInBuild=false')
+# The hosted VS 2022 MFC headers require newer Windows APIs than v141_xp.
+$env:CL = "/DWINVER=0x0A00 /D_WIN32_WINNT=0x0A00 /MP $env:CL"
 foreach ($platform in 'Win32','x64') {
     & $msbuild src\ProxyLane.sln /m /t:ProxyLane /v:minimal /p:Configuration=Release "/p:Platform=$platform" @options
     if ($LASTEXITCODE) { throw "Build failed for $platform." }

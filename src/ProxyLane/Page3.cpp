@@ -10,6 +10,7 @@
 #include "Page2.h"
 #include "AutomationOptions.h"
 #include "LaunchShortcut.h"
+#include "LaunchProxyEnvironment.h"
 #include "ShellUrlLaunch.h"
 #include "Localization.h"
 #include "..\ProxyLaneHook\token.h"
@@ -3935,6 +3936,23 @@ AppLaunchResult CPage3::LaunchAndProxyApp(
 		return result;
 	}
 
+	std::vector<wchar_t> environment;
+	CPage1* settings = g_MainTab ? g_MainTab->GetPage1() : nullptr;
+	const int proxyPort = settings ? settings->LaunchProxyPort() : 0;
+	if (proxyPort)
+	{
+		if (!LaunchProxyEnvironment::Build(proxyPort, environment))
+		{
+			myWow64RevertWow64FsRedirection(WowRedirOldValue);
+			return APP_LAUNCH_CREATE_PROCESS_FAILED;
+		}
+		if (LaunchProxyEnvironment::NeedsBrowserSwitch(szTargetPath, expandedArguments))
+		{
+			commandLine = QuoteCommandLineArgument(szTargetPath) + L" --proxy-server=" +
+				LaunchProxyEnvironment::Url(proxyPort).c_str();
+			if (!expandedArguments.IsEmpty()) commandLine += L" " + expandedArguments;
+		}
+	}
 	LPTSTR mutableCommandLine = commandLine.GetBuffer();
 	ret = CreateProcess(
 		szTargetPath,
@@ -3942,8 +3960,8 @@ AppLaunchResult CPage3::LaunchAndProxyApp(
 		0,
 		0,
 		0,
-		CREATE_SUSPENDED,
-		0,
+		CREATE_SUSPENDED | (proxyPort ? CREATE_UNICODE_ENVIRONMENT : 0),
+		proxyPort ? environment.data() : nullptr,
 		szBaseDir[0] == 0 ? NULL : szBaseDir,
 		&si,
 		&pi);

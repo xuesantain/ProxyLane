@@ -429,6 +429,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(ProjectDir)..\..\scri
     <ClInclude Include="GuardGroup.h" />
     <ClInclude Include="GuardPolicy.h" />
     <ClInclude Include="LaunchShortcut.h" />
+    <ClInclude Include="LaunchProxyEnvironment.h" />
     <ClInclude Include="AutomationOptions.h" />
     <ClInclude Include="ShellUrlLaunch.h" />
     <ClInclude Include="AutomationProcessWait.h" />

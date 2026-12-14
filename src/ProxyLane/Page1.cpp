@@ -155,6 +155,7 @@ void CPage1::DoDataExchange(CDataExchange* pDX)
 	DDX_Control(pDX, IDC_CHECK_REDIRECT_PRIVATE_DNS, m_btnRedirectPrivateDNS);
 	DDX_Control(pDX, IDC_EDIT_REDIRECT_DNS, m_editRedirectDNS);
 	DDX_Control(pDX, IDC_CHECK_HOOKCHILDPROCESS, m_btnHookChildProcess);
+	DDX_Control(pDX, IDC_CHECK_SYNC_PROXY_ENV, m_btnSyncProxyEnv);
 	DDX_Control(pDX, IDC_EDIT_CHILDFILTER, m_editChildFilter);
 	DDX_Control(pDX, IDC_RADIO_CHILDFILTER_EXCLUDE, m_radioChildFilterExclude);
 	DDX_Control(pDX, IDC_RADIO_CHILDFILTER_INCLUDE, m_radioChildFilterInclude);
@@ -231,6 +232,7 @@ BEGIN_MESSAGE_MAP(CPage1, CModernDialog)
 	ON_CBN_SELCHANGE(IDC_COMBO_CFGS, &CPage1::OnCbnSelchangeComboCfgs)
 	ON_CBN_DROPDOWN(IDC_COMBO_CFGS, &CPage1::OnCbnDropdownComboCfgs)
 	ON_BN_CLICKED(IDC_CHECK_HOOKCHILDPROCESS, &CPage1::OnBnClickedHookChildProcess)
+	ON_BN_CLICKED(IDC_CHECK_SYNC_PROXY_ENV, &CPage1::OnProfileFieldChanged)
 	ON_BN_CLICKED(IDC_RADIO_TAB_BASIC, &CPage1::OnBnClickedTabBasic)
 	ON_BN_CLICKED(IDC_RADIO_TAB_CHILD, &CPage1::OnBnClickedTabChild)
 	ON_BN_CLICKED(IDC_RADIO_TAB_TARGET, &CPage1::OnBnClickedTabTarget)
@@ -279,6 +281,8 @@ BOOL CPage1::OnInitDialog()
 		m_udpNpcapTipText = Localization::Get(L"page1.udp_npcap_hint");
 		m_optionTips.SetMaxTipWidth(UiTheme::ScaleForWindow(m_hWnd, 420));
 		m_optionTips.AddTool(&m_btnBlockPing, m_blockPingTipText);
+		m_syncProxyEnvTipText = Localization::Get(L"page1.sync_proxy_env_hint");
+		m_optionTips.AddTool(&m_btnSyncProxyEnv, m_syncProxyEnvTipText);
 		m_optionTips.AddTool(&m_btnUdpNpcapWarning, m_udpNpcapTipText);
 	}
 
@@ -706,7 +710,7 @@ void CPage1::LayoutSettingsPage()
             row += rowH;
             return end;
         };
-        flow({IDC_CHECK_HOOKTCP, IDC_CHECK_HOOK_UDP, IDC_CHECK_HOOKCHILDPROCESS}, 44, innerX);
+        flow({IDC_CHECK_HOOKTCP, IDC_CHECK_HOOK_UDP, IDC_CHECK_HOOKCHILDPROCESS, IDC_CHECK_SYNC_PROXY_ENV}, 44, innerX);
         flow({IDC_CHECK_BLOCKUDP, IDC_CHECK_BLOCK_IPV6, IDC_CHECK_BLOCK_PING}, 44, innerX);
         const int dnsLabelW = textWidth(IDC_STATIC_DNS_LABEL) + S(12);
         place(IDC_STATIC_DNS_LABEL, innerX, row + S(4), dnsLabelW, labelH);
@@ -996,6 +1000,13 @@ BOOL CPage1::GetProxySettingsFromUi(LPProxySettingsInfo lpPSI)
 	return TRUE;
 }
 
+// Read the applied profile even while the user is editing another one.
+int CPage1::LaunchProxyPort()
+{
+	CSingleLock lock(&m_runtimeLock, TRUE);
+	return m_runtimeSettingsValid && m_runtimeSyncProxyEnv ? m_ProxyInfo.nProxyPort : 0;
+}
+
 BOOL CPage1::GetSettings(OUT LPProxyInfo lpPI)
 {
 	m_settingsValidationKey = _T("profile.invalid_endpoint");
@@ -1036,6 +1047,14 @@ BOOL CPage1::GetSettings(OUT LPProxyInfo lpPI)
 	pi.strProxyUser = szUser;
 	pi.strProxyPass = szPass;
 	pi.reserved = transportMode;
+
+	if (m_btnSyncProxyEnv.GetCheck() == BST_CHECKED &&
+		((szType != L"HTTP" && szType != L"SOCKS5") || szHost != L"127.0.0.1" ||
+		 !szUser.IsEmpty() || !szPass.IsEmpty() || transportMode != PROXY_TRANSPORT_PLAIN))
+	{
+		m_settingsValidationKey = L"profile.invalid_proxy_env";
+		return FALSE;
+	}
 
 	if (szType.CompareNoCase(_T("NOPROXY")) == 0)
 	{
@@ -1309,6 +1328,7 @@ void CPage1::UpdateTransportEnable()
 	m_edit_Port.EnableWindow(!direct);
 	m_edit_User.EnableWindow(!direct);
 	m_edit_Pass.EnableWindow(!direct);
+	m_btnSyncProxyEnv.EnableWindow(!m_chainMode);
 	m_btnHookTCP.SetWindowText(Localization::Get(direct
 		? _T("page1.direct_tcp") : _T("page1.proxy_tcp")));
 	m_btnHookUDP.SetWindowText(Localization::Get(direct
@@ -1730,6 +1750,7 @@ BOOL CPage1::StartProxy(BOOL showErrors, CString* failureReason)
 		m_ProxyInfo = proxyInfo;
 		m_runtimeChain = chain;
 		m_runtimeSettings = runtimeSettings;
+		m_runtimeSyncProxyEnv = !m_chainMode && m_btnSyncProxyEnv.GetCheck() == BST_CHECKED;
 		m_runtimeSettingsValid = TRUE;
 	}
 
@@ -1836,6 +1857,7 @@ BOOL CPage1::ApplyRuntimeSettings()
 		m_ProxyInfo = proxyInfo;
 		m_runtimeChain = chain;
 		m_runtimeSettings = runtimeSettings;
+		m_runtimeSyncProxyEnv = !m_chainMode && m_btnSyncProxyEnv.GetCheck() == BST_CHECKED;
 		m_runtimeSettingsValid = TRUE;
 	}
 
@@ -2635,6 +2657,7 @@ void CPage1::UILoadCfg( CfgProxyItem *item )
 		m_btnBlockUDP.SetCheck(BST_UNCHECKED);
 		m_btnBlockIPv6.SetCheck(BST_UNCHECKED);
 		m_btnBlockPing.SetCheck(BST_UNCHECKED);
+		m_btnSyncProxyEnv.SetCheck(BST_UNCHECKED);
 		m_btnDNSLocal.SetCheck(BST_UNCHECKED);
 		m_btnDNSRemote.SetCheck(BST_CHECKED);
         m_btnDNSDoh.SetCheck(BST_UNCHECKED);
@@ -2684,6 +2707,7 @@ void CPage1::UILoadCfg( CfgProxyItem *item )
 		m_btnBlockUDP.SetCheck(item->bBlockUDP ? BST_CHECKED : BST_UNCHECKED);
 		m_btnBlockIPv6.SetCheck(item->bBlockIPv6 ? BST_CHECKED : BST_UNCHECKED);
 		m_btnBlockPing.SetCheck(item->bBlockPing ? BST_CHECKED : BST_UNCHECKED);
+		m_btnSyncProxyEnv.SetCheck(!item->bChain && item->bSyncProxyEnv ? BST_CHECKED : BST_UNCHECKED);
 		m_btnHookChildProcess.SetCheck(item->bHookChildProcess ? BST_CHECKED : BST_UNCHECKED);
 		m_btnDNSLocal.SetCheck(item->dnsOpt==PSI_DNSOPT_LOCAL ? BST_CHECKED : BST_UNCHECKED);
 		m_btnDNSRemote.SetCheck(item->dnsOpt == PSI_DNSOPT_REMOTE);
@@ -2750,6 +2774,7 @@ void CPage1::UIGetCfg( CfgProxyItem *item )
 	item->bBlockIPv6 = m_btnBlockIPv6.GetCheck() == BST_CHECKED;
 	item->bBlockPing = m_btnBlockPing.GetCheck() == BST_CHECKED;
 	item->bHookChildProcess = m_btnHookChildProcess.GetCheck() == BST_CHECKED;
+	item->bSyncProxyEnv = !m_chainMode && m_btnSyncProxyEnv.GetCheck() == BST_CHECKED;
 	item->dnsOpt = m_btnDNSDoh.GetCheck() ? PSI_DNSOPT_DOH : m_btnDNSLocal.GetCheck() ? PSI_DNSOPT_LOCAL : PSI_DNSOPT_REMOTE;
 	item->strFakeIpRange = GetFakeIpRange();
     m_editDohUrl.GetWindowText(item->strDohUrl); item->strDohUrl.Trim();
@@ -2828,7 +2853,7 @@ void CPage1::PublishProfileSnapshots()
 void CPage1::ShowTab(int nTab)
 {
 	static const int idsBasic[] = {
-		IDC_CHECK_HOOKTCP, IDC_CHECK_HOOK_UDP, IDC_CHECK_HOOKCHILDPROCESS, IDC_CHECK_BLOCKUDP,
+		IDC_CHECK_HOOKTCP, IDC_CHECK_HOOK_UDP, IDC_CHECK_HOOKCHILDPROCESS, IDC_CHECK_SYNC_PROXY_ENV, IDC_CHECK_BLOCKUDP,
 		IDC_CHECK_BLOCK_IPV6, IDC_CHECK_BLOCK_PING,
 		IDC_RADIO_DNSLOCAL, IDC_RADIO_DNSREMOTE, IDC_RADIO_DNSDOH, IDC_STATIC_GROUP_OTHER, IDC_STATIC_DNS_LABEL,
         IDC_STATIC_DOH_URL, IDC_EDIT_DOH_URL, IDC_EDIT_DOH_BOOTSTRAP, IDC_BUTTON_FAKEIP, IDC_EDIT_FAKEIP,

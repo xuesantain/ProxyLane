@@ -380,6 +380,8 @@ void CPage1::OnPasteProfile()
         m_cbTransport.SetCurSel(secure ? PROXY_TRANSPORT_GONC_TLS_PSK : PROXY_TRANSPORT_PLAIN);
         m_edit_Port.SetWindowText(port);
         for (const auto& field : texts) SetDlgItemText(field.first, field.second);
+        // A portable share code does not grant permission to change a local app's environment.
+        m_btnSyncProxyEnv.SetCheck(BST_UNCHECKED);
         for (const auto& field : checkFields)
             CheckDlgButton(field.id, value.value(field.key, false) ? BST_CHECKED : BST_UNCHECKED);
         const bool remote = value.at("dns_mode") == 1;

@@ -111,6 +111,7 @@ private:
 	ProxySettingsInfo m_runtimeSettings;
 	CCriticalSection m_runtimeLock;
 	BOOL m_runtimeSettingsValid;
+	BOOL m_runtimeSyncProxyEnv = FALSE;
 	CString m_settingsValidationKey;
 	CString m_settingsValidationName;	// the chain hop a validation error is about
 	CString SettingsValidationMessage() const;
@@ -189,6 +190,7 @@ public:
 	BOOL StartProxyFromUi();
 	BOOL StopProxy();
 	BOOL IsProxyRunning() const;
+	int LaunchProxyPort();
 	CString QuicUdpWarning(); // UI thread: active settings, or selected draft while stopped.
 	BOOL ConfirmDiscardUnsavedChanges();
 	BOOL HasUnsavedProfileChanges() const { return m_profileDirty; }
@@ -253,6 +255,8 @@ public:
 	CToggleButton m_btnRedirectPrivateDNS;
 	CSoftEdit   m_editRedirectDNS;
 	CToggleButton m_btnHookChildProcess;
+	CToggleButton m_btnSyncProxyEnv;
+	CString m_syncProxyEnvTipText;
 	CSoftEdit   m_editChildFilter;
 	CToggleButton m_radioChildFilterExclude;
 	CToggleButton m_radioChildFilterInclude;

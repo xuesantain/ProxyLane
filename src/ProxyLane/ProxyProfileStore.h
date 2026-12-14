@@ -20,6 +20,7 @@ struct CfgProxyItem
 	BOOL bBlockIPv6;
 	BOOL bBlockPing = FALSE;
 	BOOL bHookChildProcess;
+	BOOL bSyncProxyEnv = FALSE;
 	int dnsOpt;
 	CString strFakeIpRange;
     CString strDohUrl;
