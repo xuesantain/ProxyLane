@@ -73,7 +73,7 @@ CString AppVersion::FileVersion()
 
 CString AppVersion::DisplayTitle()
 {
-	CString title(_T("ProxyLane"));
+	CString title(_T("ProxyLane Personal"));
 	const CString version = DisplayVersion();
 	if (!version.IsEmpty())
 	{

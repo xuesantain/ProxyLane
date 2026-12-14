@@ -1,4 +1,12 @@
-<h1 align="center">ProxyLane</h1>
+<h1 align="center">ProxyLane Personal</h1>
+
+This fork of [ProxyLane v1.6.2](https://github.com/threatexpert/ProxyLane/releases/tag/v1.6.2) adds **Set proxy environment (HTTP or mixed port)**. The switch is off by default, saved per profile and independent of child process proxying.
+
+Extract the Windows 10/11 build into its own directory with `portable.flag`. For a fresh installation, optionally copy `Fixed-1080.example.ini` to `ProxyLane.ini`. In the basic proxy options, turn on the switch and child process proxying, then save and activate the profile. Use a plain, unauthenticated HTTP or mixed listener on `127.0.0.1`. A SOCKS5 profile needs HTTP support on the same port. Fully quit the target app and launch it from ProxyLane after a change.
+
+New desktop processes receive `HTTP_PROXY`, `HTTPS_PROXY` and `ALL_PROXY` using the active port with an HTTP URL. `NO_PROXY` contains only loopback destinations. T3 Code and Antigravity desktop launches also receive `--proxy-server` unless they already specify proxy options. These settings can be inherited by descendants. Apps can override or ignore them. Attaching to running processes, UAC elevation and packaged app activation do not receive a new environment. Profile share codes omit this local setting.
+
+Run `scripts/build-personal.ps1` with VS 2022 MFC to build both hosts, verify and reuse the matching upstream runtime DLLs, check static TLS and test launches with isolated profiles. The upstream documentation follows.
 
 <p align="center">
   <strong>Transparent per-process proxy for Windows · HTTPS / QUIC traffic decryption</strong><br>

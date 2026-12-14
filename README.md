@@ -1,4 +1,16 @@
-<h1 align="center">ProxyLane</h1>
+<h1 align="center">ProxyLane Personal</h1>
+
+这是基于 [ProxyLane v1.6.2](https://github.com/threatexpert/ProxyLane/releases/tag/v1.6.2) 的个人版。新增的 **同步代理环境变量（HTTP / 混合端口）** 按配置保存，默认关闭。原有的「代理子进程」仍可独立设置。
+
+### 让 T3 和 Antigravity 使用同一个本机代理
+
+1. 将个人版解压到独立目录，保留 `portable.flag`。首次使用可在全新目录里将 `Fixed-1080.example.ini` 复制为 `ProxyLane.ini`。示例只含本机地址，没有账号信息。
+2. 打开 `ProxyLane64.exe`，进入「代理配置 → 基本选项」，勾选「同步代理环境变量」和「代理子进程」，保存并启用配置。只支持 `127.0.0.1` 上免认证的普通 HTTP 或混合端口。选择 SOCKS5 时请先确认该端口也接受 HTTP。
+3. 完全退出旧的 T3，再从「应用与进程」启动原来的 T3。直接从 Windows 打开的其他应用不受影响。切换端口或关掉开关后，请重新启动目标应用。
+
+启用后，普通桌面启动会为新进程单独设置 `HTTP_PROXY`、`HTTPS_PROXY` 和 `ALL_PROXY`，值为 `http://127.0.0.1:端口`。`NO_PROXY` 只保留本机回环地址。T3 Code 和 Antigravity 桌面程序在没有自定义代理参数时还会收到 `--proxy-server`。子进程可继承这些值，主动覆盖或忽略它们的程序仍可能另选线路。已有进程、UAC 提权启动和商店应用激活不在此功能范围内。配置分享码不携带本机开关。
+
+个人版 Windows 10/11 构建使用 `scripts/build-personal.ps1`，编译 Win32/x64 主程序，校验官方压缩包的 SHA-256 后复用同版运行库。脚本会检查 Hook 静态 TLS，并在临时目录测试新旧配置和多代进程的环境变量。下文保留上游说明。
 
 <p align="center">
   <strong>Windows 应用进程级透明代理 · HTTPS / QUIC 流量解密</strong><br>

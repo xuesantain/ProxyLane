@@ -130,6 +130,7 @@
       <Filter>头文件</Filter>
     </ClInclude>
     <ClInclude Include="LaunchShortcut.h"><Filter>头文件</Filter></ClInclude>
+    <ClInclude Include="LaunchProxyEnvironment.h"><Filter>头文件</Filter></ClInclude>
     <ClInclude Include="AutomationOptions.h">
       <Filter>头文件</Filter>
     </ClInclude>
